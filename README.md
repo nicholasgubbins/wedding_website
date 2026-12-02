@@ -4,7 +4,7 @@
 
 - `site/` holds the snapshot of the old Gatsby build, captured once by `scripts/snapshot.sh`. It is never rebuilt. Edit it by hand if anything ever needs changing.
 - `sst.config.ts` serves `site/` on wedding.pashagubbins.com from a Worker with static assets, which is free.
-- Pushing to `master` deploys a preview to a workers.dev URL. Production is deployed by hand: Actions → Deploy → Run workflow → `production`.
+- Deploys are manual: Actions → Deploy → Run workflow, then choose `production`, `preview` (a workers.dev copy) or `remove-preview`.
 - DNS for pashagubbins.com lives in the `core-dns` repo. SST creates this site's own custom-domain record.
 - `gatsby-source/` is the original source, kept for reference. It doesn't build cleanly on current Node.
 
