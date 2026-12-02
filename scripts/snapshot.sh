@@ -40,6 +40,18 @@ for f in $(grep -o '"/[^"]*\.js"' chunk-map.json 2>/dev/null | tr -d '"' | sort 
 # webpack.stats.json lists every emitted JS and CSS asset, including lazy-loaded shared chunks.
 for f in $(grep -o '"name":"[^"/]*\.\(js\|css\)"' webpack.stats.json 2>/dev/null | cut -d'"' -f4 | sort -u); do get "/$f"; done
 
+# The webpack runtime builds lazy chunk names as (name or id)-hash.js from two maps. Some chunks are only listed there.
+for f in $(python3 - webpack-runtime-*.js <<'PY'
+import re, sys
+src = open(sys.argv[1]).read()
+maps = [dict(re.findall(r'(\d+):"([^"]+)"', m)) for m in re.findall(r'\{\d+:"[^"]+"(?:,\d+:"[^"]+")*\}', src)]
+names = next((m for m in maps if any(not re.fullmatch(r'[0-9a-f]{20}', v) for v in m.values())), {})
+hashes = next((m for m in maps if m and all(re.fullmatch(r'[0-9a-f]{20}', v) for v in m.values())), {})
+for i, h in hashes.items():
+    print(f"/{names.get(i, i)}-{h}.js")
+PY
+); do get "$f"; done
+
 echo "== Anything else the HTML references on this origin (stylesheets, preloads, icons)"
 for f in $(cat $(find . -name '*.html' -type f) | grep -oE '(src|href|content)="/[^"/][^"]*"' | cut -d'"' -f2 | sed 's/[?#].*//' | sort -u); do
   case "$f" in */) ;; *) get "$f" ;; esac
