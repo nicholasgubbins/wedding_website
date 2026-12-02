@@ -1,27 +1,27 @@
 name: Deploy
 
-# Pushing to master deploys a preview to a workers.dev URL.
-# Production (wedding.pashagubbins.com) is deployed only by hand: Actions → Deploy → Run workflow → production.
+# Manual only: Actions → Deploy → Run workflow.
+#   production      deploys wedding.pashagubbins.com
+#   preview         deploys a throwaway copy to a workers.dev URL
+#   remove-preview  tears the preview down again
 on:
-  push:
-    branches: [master]
   workflow_dispatch:
     inputs:
-      stage:
-        description: Stage to deploy
+      action:
+        description: What to do
         type: choice
-        options: [preview, production]
+        options: [production, preview, remove-preview]
         default: preview
 
 concurrency:
-  group: deploy-${{ github.event.inputs.stage || 'preview' }}
+  group: deploy-${{ github.event.inputs.action }}
   cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: ${{ github.event.inputs.stage || 'preview' }}
+    environment: ${{ github.event.inputs.action == 'production' && 'production' || 'preview' }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_DEFAULT_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
@@ -33,4 +33,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx sst deploy --stage ${{ github.event.inputs.stage || 'preview' }} --print-logs
+      - if: github.event.inputs.action == 'remove-preview'
+        run: npx sst remove --stage preview --print-logs
+      - if: github.event.inputs.action != 'remove-preview'
+        run: npx sst deploy --stage ${{ github.event.inputs.action }} --print-logs
