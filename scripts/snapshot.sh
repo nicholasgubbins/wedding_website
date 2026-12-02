@@ -23,6 +23,9 @@ for r in "${ROUTES[@]}"; do
        -e robots=off --domains "$HOST" --tries 3 --timeout 30 "$ORIGIN$r" || true
 done
 
+# wget keeps query strings in filenames (icon.png?v=abc). Static hosting ignores the query, so strip it.
+find . -type f -name '*\?*' | while read -r f; do mv -f "$f" "${f%%\?*}"; done
+
 echo "== Gatsby page data, used for client-side navigation"
 get /page-data/app-data.json
 for r in index schedule Sicily travel registry faq rsvp 404 404.html; do get "/page-data/$r/page-data.json"; done
@@ -34,6 +37,13 @@ echo "== Every JS chunk and the manifest"
 get /chunk-map.json
 get /webpack.stats.json
 for f in $(grep -o '"/[^"]*\.js"' chunk-map.json 2>/dev/null | tr -d '"' | sort -u); do get "$f"; done
+# webpack.stats.json lists every emitted JS and CSS asset, including lazy-loaded shared chunks.
+for f in $(grep -o '"name":"[^"/]*\.\(js\|css\)"' webpack.stats.json 2>/dev/null | cut -d'"' -f4 | sort -u); do get "/$f"; done
+
+echo "== Anything else the HTML references on this origin (stylesheets, preloads, icons)"
+for f in $(cat $(find . -name '*.html' -type f) | grep -oE '(src|href|content)="/[^"/][^"]*"' | cut -d'"' -f2 | sed 's/[?#].*//' | sort -u); do
+  case "$f" in */) ;; *) get "$f" ;; esac
+done
 get /manifest.webmanifest
 for f in $(grep -o '"src":"[^"]*"' manifest.webmanifest 2>/dev/null | cut -d'"' -f4); do get "/${f#/}"; done
 get /favicon-32x32.png
@@ -67,6 +77,9 @@ fail=0
 for r in "${ROUTES[@]}"; do
   f=".${r}"; [[ "$r" == */ ]] && f="${f}index.html"
   if [ -s "$f" ]; then echo "  ok      $r"; else echo "  MISSING $r"; fail=1; fi
+done
+for f in $(cat $(find . -name '*.html' -type f) | grep -oE '(src|href)="/[^"/][^"]*"' | cut -d'"' -f2 | sed 's/[?#].*//' | sort -u); do
+  case "$f" in */) [ -s ".${f}index.html" ] || { echo "  BROKEN  $f"; fail=1; } ;; *) [ -e ".$f" ] || [ -s ".$f/index.html" ] || { echo "  BROKEN  $f"; fail=1; } ;; esac
 done
 echo "  $(find . -type f | wc -l) files, $(du -sh . | cut -f1)"
 exit $fail
