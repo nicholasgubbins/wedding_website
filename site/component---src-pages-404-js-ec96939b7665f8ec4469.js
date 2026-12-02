@@ -1,0 +1,2 @@
+"use strict";(self.webpackChunkget_married=self.webpackChunkget_married||[]).push([[883],{429:function(e,t,n){n.r(t);var r=n(7294),a=n(7414);t.default=function(e){return r.createElement(a.Z,{title:"404",location:e.location},r.createElement("article",{id:"404"},r.createElement("section",null,r.createElement("p",null,"You're not meant to be here... sad!"))))}}}]);
+//# sourceMappingURL=component---src-pages-404-js-ec96939b7665f8ec4469.js.map
