@@ -1,0 +1,26 @@
+name: Snapshot
+
+# Captures the live site into site/ and commits it to the branch.
+# Runs when the snapshot script changes on the freeze branch, which is needed only once.
+on:
+  push:
+    branches: [freeze]
+    paths: [scripts/snapshot.sh, .github/workflows/snapshot.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/snapshot.sh
+      - name: Commit snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site
+          git commit -m "Snapshot of wedding.pashagubbins.com [skip ci]" || echo "No changes"
+          git push

@@ -1,0 +1,2 @@
+"use strict";(self.webpackChunkget_married=self.webpackChunkget_married||[]).push([[286],{1112:function(e,t,n){n.r(t);var l=n(7294),r=n(7414);t.default=function(e){return l.createElement(r.Z,{title:"RSVP",location:e.location},l.createElement("article",{id:"Coming Soon"},l.createElement("section",null,l.createElement("h3",{style:{textAlign:"center"}},"Coming Soon"))))}}}]);
+//# sourceMappingURL=component---src-pages-rsvp-js-6183ffbad0ea82d445b3.js.map
